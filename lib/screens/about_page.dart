@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/portofolio_bloc.dart';
+import '../bloc/portofolio_state.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -9,105 +12,94 @@ class AboutPage extends StatelessWidget {
     const softCream = Color(0xFFFDF5E6);
 
     return Scaffold(
-      backgroundColor: softCream, // Samakan dengan profil
+      backgroundColor: softCream,
       appBar: AppBar(
         title: const Text('Tentang Saya'),
         backgroundColor: darkChocolate,
         foregroundColor: Colors.white,
+        elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text("Pendidikan", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: darkChocolate)),
-            const Divider(color: darkChocolate),
-            
-            // Box Pendidikan menggunakan Card Putih
-            _buildAboutCard(
-              _buildInfoRow("2024 - Sekarang", "Politeknik Elektronika Negeri Surabaya", "D3 Teknik Informatika")
-            ),
-            _buildAboutCard(
-              _buildInfoRow("2021 - 2024", "SMA Negeri 1 Lamongan", "MPLB")
-            ),
-            
-            const SizedBox(height: 30),
-            
-            const Text("Keahlian", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: darkChocolate)),
-            const Divider(color: darkChocolate),
-            const SizedBox(height: 15),
-            
-            // Jarak antar keahlian diperluas
-            Wrap(
-              spacing: 15, 
-              runSpacing: 15, 
-              children: [
-                _buildChip("Flutter"),
-                _buildChip("Dart"),
-                _buildChip("Laravel"),
-                _buildChip("UI/UX Design"),
-                _buildChip("MySQL"),
-              ],
-            ),
-            
-            const SizedBox(height: 35),
-            
-            const Text("Proyek Aktif", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: darkChocolate)),
-            const Divider(color: darkChocolate),
-            
-            // Box Proyek menggunakan Card Putih
-            _buildAboutCard(
-              _buildProjectTile("LAkost", "Aplikasi pencarian kos di daerah Lamongan.")
-            ),
-            _buildAboutCard(
-              _buildProjectTile("FocusFlow", "Aplikasi manajemen waktu untuk mahasiswa.")
-            ),
-          ],
-        ),
+      body: BlocBuilder<PortofolioBloc, PortofolioState>(
+        builder: (context, state) {
+          if (state is PortofolioLoaded) {
+            final data = state.data;
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Deskripsi Diri dari Laravel Dashboard
+                  _buildSectionTitle('Deskripsi Diri', darkChocolate),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      data.profile.bio, // Mengambil field "Bio" dari Laravel
+                      style: const TextStyle(fontSize: 14, height: 1.6, color: darkChocolate),
+                      textAlign: TextAlign.justify,
+                    ),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  _buildSectionTitle('Pendidikan', darkChocolate),
+                  ...data.educations.map((edu) => _buildDataCard(edu.institution, '${edu.major} (${edu.year})')),
+
+                  const SizedBox(height: 25),
+
+                  _buildSectionTitle('Keahlian', darkChocolate),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: data.skills.map((skill) => Chip(
+                      label: Text(skill.name, style: const TextStyle(fontSize: 12, color: darkChocolate)),
+                      backgroundColor: Colors.brown.shade100,
+                      side: BorderSide(color: darkChocolate.withOpacity(0.1)),
+                    )).toList(),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  _buildSectionTitle('Proyek Aktif', darkChocolate),
+                  ...data.projects.map((proj) => _buildDataCard(proj.title, proj.description)),
+                ],
+              ),
+            );
+          }
+          return const Center(child: CircularProgressIndicator(color: darkChocolate));
+        },
       ),
     );
   }
 
-  // Widget helper untuk membuat box putih yang konsisten
-  Widget _buildAboutCard(Widget child) {
-    return Card(
-      elevation: 2,
-      color: Colors.white, // Box putih agar sama dengan profil
-      margin: const EdgeInsets.only(top: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: child,
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String year, String place, String desc) {
+  Widget _buildSectionTitle(String title, Color color) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(year, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF795548))),
-        Text(place, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        Text(desc, style: const TextStyle(color: Colors.grey)),
+        Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
+        const Divider(thickness: 1.5, color: Colors.brown),
+        const SizedBox(height: 8),
       ],
     );
   }
 
-  Widget _buildChip(String label) {
-    return Chip(
-      label: Text(label, style: const TextStyle(color: Color(0xFF3E2723), fontWeight: FontWeight.w500)),
-      backgroundColor: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      side: const BorderSide(color: Color(0xFF795548)),
-    );
-  }
-
-  Widget _buildProjectTile(String title, String desc) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF3E2723))),
-      subtitle: Text(desc),
-      leading: const Icon(Icons.code, color: Color(0xFF795548)),
+  Widget _buildDataCard(String title, String subtitle) {
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      color: Colors.white.withOpacity(0.6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.brown.shade50),
+      ),
+      child: ListTile(
+        title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF3E2723))),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.black87)),
+      ),
     );
   }
 }
